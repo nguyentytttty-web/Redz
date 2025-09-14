@@ -1,0 +1,184 @@
+-- Full Redz Hub UI (SAFE) - Roblox Lua
+
+local Players = game:GetService("Players")
+local UserInputService = game:GetService("UserInputService")
+local player = Players.LocalPlayer
+local PlayerGui = player:WaitForChild("PlayerGui")
+
+-- Create ScreenGui
+local screenGui = Instance.new("ScreenGui")
+screenGui.Name = "RedzHubUI"
+screenGui.Parent = PlayerGui
+
+-- Main Frame
+local frame = Instance.new("Frame")
+frame.Size = UDim2.new(0, 450, 0, 300)
+frame.Position = UDim2.new(0.5, -225, 0.5, -150)
+frame.BackgroundColor3 = Color3.fromRGB(30,30,30)
+frame.BorderSizePixel = 0
+frame.Parent = screenGui
+
+local uicorner = Instance.new("UICorner", frame)
+uicorner.CornerRadius = UDim.new(0, 15)
+
+-- Title
+local title = Instance.new("TextLabel")
+title.Size = UDim2.new(1, -20, 0, 35)
+title.Position = UDim2.new(0, 10, 0, 10)
+title.BackgroundTransparency = 1
+title.Text = "Redz Hub"
+title.Font = Enum.Font.GothamBold
+title.TextSize = 24
+title.TextColor3 = Color3.fromRGB(255,255,255)
+title.TextXAlignment = Enum.TextXAlignment.Left
+title.Parent = frame
+
+-- Tab Buttons
+local tabs = {"Main", "Settings", "Info"}
+local tabFrames = {}
+local tabButtons = {}
+local selectedTab = "Main"
+
+local function createTabButton(tabName, index)
+    local btn = Instance.new("TextButton")
+    btn.Size = UDim2.new(0, 100, 0, 30)
+    btn.Position = UDim2.new(0, 10 + (index-1)*110, 0, 55)
+    btn.Text = tabName
+    btn.Font = Enum.Font.GothamSemibold
+    btn.TextSize = 16
+    btn.BackgroundColor3 = Color3.fromRGB(50,50,50)
+    btn.TextColor3 = Color3.fromRGB(255,255,255)
+    btn.Parent = frame
+
+    local corner = Instance.new("UICorner", btn)
+    corner.CornerRadius = UDim.new(0,8)
+
+    btn.MouseButton1Click:Connect(function()
+        selectedTab = tabName
+        for k,f in pairs(tabFrames) do
+            f.Visible = (k == tabName)
+        end
+        for _,b in pairs(tabButtons) do
+            b.BackgroundColor3 = Color3.fromRGB(50,50,50)
+        end
+        btn.BackgroundColor3 = Color3.fromRGB(0,170,255)
+    end)
+
+    tabButtons[tabName] = btn
+end
+
+for i,tabName in ipairs(tabs) do
+    createTabButton(tabName,i)
+end
+
+-- Tab Content Frames
+for _,tabName in ipairs(tabs) do
+    local f = Instance.new("Frame")
+    f.Size = UDim2.new(1, -20, 1, -100)
+    f.Position = UDim2.new(0,10,0,95)
+    f.BackgroundTransparency = 1
+    f.Visible = (_ == 1) -- show first tab
+    f.Parent = frame
+    tabFrames[tabName] = f
+end
+
+tabButtons[selectedTab].BackgroundColor3 = Color3.fromRGB(0,170,255)
+
+-- Function to create toggle
+local function createToggle(parent, name, yPos)
+    local label = Instance.new("TextLabel")
+    label.Size = UDim2.new(0.6, -10, 0, 30)
+    label.Position = UDim2.new(0, 10, 0, yPos)
+    label.BackgroundTransparency = 1
+    label.Text = name
+    label.TextColor3 = Color3.fromRGB(255,255,255)
+    label.TextSize = 16
+    label.Font = Enum.Font.Gotham
+    label.Parent = parent
+
+    local btn = Instance.new("TextButton")
+    btn.Size = UDim2.new(0.35, -10, 0, 30)
+    btn.Position = UDim2.new(0.65, 0, 0, yPos)
+    btn.Text = "OFF"
+    btn.Font = Enum.Font.GothamSemibold
+    btn.TextSize = 14
+    btn.BackgroundColor3 = Color3.fromRGB(80,80,80)
+    btn.TextColor3 = Color3.fromRGB(255,255,255)
+    btn.Parent = parent
+
+    local corner = Instance.new("UICorner", btn)
+    corner.CornerRadius = UDim.new(0,6)
+
+    local enabled = false
+    btn.MouseButton1Click:Connect(function()
+        enabled = not enabled
+        btn.Text = enabled and "ON" or "OFF"
+        print(name.." toggled:", enabled)
+    end)
+end
+
+-- Function to create slider
+local function createSlider(parent, name, yPos)
+    local label = Instance.new("TextLabel")
+    label.Size = UDim2.new(1, -20, 0, 24)
+    label.Position = UDim2.new(0, 10, 0, yPos)
+    label.BackgroundTransparency = 1
+    label.Text = name..": 50%"
+    label.TextSize = 14
+    label.TextColor3 = Color3.fromRGB(255,255,255)
+    label.Font = Enum.Font.Gotham
+    label.Parent = parent
+
+    local slider = Instance.new("Frame")
+    slider.Size = UDim2.new(0.9, 0, 0, 20)
+    slider.Position = UDim2.new(0.05, 0, 0, yPos+30)
+    slider.BackgroundColor3 = Color3.fromRGB(60,60,60)
+    slider.Parent = parent
+
+    local fill = Instance.new("Frame")
+    fill.Size = UDim2.new(0.5,0,1,0)
+    fill.BackgroundColor3 = Color3.fromRGB(0,170,255)
+    fill.Parent = slider
+
+    local dragging = false
+    slider.InputBegan:Connect(function(input)
+        if input.UserInputType == Enum.UserInputType.MouseButton1 then
+            dragging = true
+        end
+    end)
+    slider.InputEnded:Connect(function(input)
+        if input.UserInputType == Enum.UserInputType.MouseButton1 then
+            dragging = false
+        end
+    end)
+    UserInputService.InputChanged:Connect(function(input)
+        if dragging and input.UserInputType == Enum.UserInputType.MouseMovement then
+            local mouseX = input.Position.X - slider.AbsolutePosition.X
+            local percent = math.clamp(mouseX/slider.AbsoluteSize.X,0,1)
+            fill.Size = UDim2.new(percent,0,1,0)
+            label.Text = name..": "..math.floor(percent*100).."%"
+        end
+    end)
+end
+
+-- Add Toggles/Sliders to Main Tab
+local mainTab = tabFrames["Main"]
+createToggle(mainTab,"Feature A",10)
+createToggle(mainTab,"Feature B",50)
+createSlider(mainTab,"Slider 1",100)
+createSlider(mainTab,"Slider 2",160)
+
+-- Info Tab
+local infoTab = tabFrames["Info"]
+local infoLabel = Instance.new("TextLabel")
+infoLabel.Size = UDim2.new(1,-20,1,0)
+infoLabel.Position = UDim2.new(0,10,0,0)
+infoLabel.BackgroundTransparency = 1
+infoLabel.Text = "Redz Hub Safe UI\nAll features are visual only.\nNo auto-farm or hacks."
+infoLabel.TextColor3 = Color3.fromRGB(255,255,255)
+infoLabel.TextWrapped = true
+infoLabel.Font = Enum.Font.Gotham
+infoLabel.TextSize = 16
+infoLabel.Parent = infoTab
+
+print("Redz Hub UI Loaded Successfully (Safe Version)")
